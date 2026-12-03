@@ -1,11 +1,5 @@
 # my_team.py
 # ---------------
-# Licensing Information: Please do not distribute or publish solutions to this
-# project. You are free to use and extend these projects for educational
-# purposes. The Pacman AI projects were developed at UC Berkeley, primarily by
-# John DeNero (denero@cs.berkeley.edu) and Dan Klein (klein@cs.berkeley.edu).
-# For more info, see http://inst.eecs.berkeley.edu/~cs188/sp09/pacman.html
-
 import heapq
 import random
 from collections import deque
@@ -33,9 +27,6 @@ def to_cell(pos):
     return int(p[0]), int(p[1])
 
 
-#################
-# Team creation #
-#################
 
 class SharedInfo:
     """Things both of our agents share. For now: one enemy tracker, so both
@@ -48,40 +39,16 @@ class SharedInfo:
 
 def create_team(first_index, second_index, is_red,
                 first='OffensiveReflexAgent', second='DefensiveReflexAgent', num_training=0):
-    """
-    This function should return a list of two agents that will form the
-    team, initialized using firstIndex and secondIndex as their agent
-    index numbers.  isRed is True if the red team is being created, and
-    will be False if the blue team is being created.
 
-    As a potentially helpful development aid, this function can take
-    additional string-valued keyword arguments ("first" and "second" are
-    such arguments in the case of this function), which will come from
-    the --red_opts and --blue_opts command-line arguments to capture.py.
-    For the nightly contest, however, your team will be created without
-    any extra arguments, so you should make sure that the default
-    behavior is what you want for the nightly contest.
-    """
     shared = SharedInfo()
     return [eval(first)(first_index, shared), eval(second)(second_index, shared)]
 
 
-##################
-# Enemy tracking #
-##################
+
 
 class EnemyTracker:
     """Where could each enemy be? One probability map {cell: probability}
-    per enemy, shared by both of our agents.
-
-    Every time one of our agents moves, exactly one enemy has moved since the
-    last update (turns go red, blue, red, blue). So each update:
-      1. spreads the belief of the enemy that just moved by one step,
-      2. pins an enemy exactly when we can see it, or when our food or
-         capsule just disappeared (the enemy that just moved ate it),
-      3. sends an enemy back to its start when it was clearly eaten,
-      4. keeps only the cells that agree with what we know: the right side
-         of the map (is_pacman), out of our sight, and the noisy distance.
+    per enemy, shared by both of our agents
     """
 
     def __init__(self, agent, game_state):
@@ -91,7 +58,7 @@ class EnemyTracker:
         self.cells = walls.as_list(False)
         self.neighbors = {}
         for (x, y) in self.cells:
-            nbrs = [(x, y)]                                  # staying still is a move too
+            nbrs = [(x, y)]                                 
             for dx, dy in MOVES.values():
                 if not walls[x + dx][y + dy]:
                     nbrs.append((x + dx, y + dy))
@@ -178,7 +145,7 @@ class EnemyTracker:
         return max(belief, key=belief.get)
 
     def likely_cells(self, i, mass):
-        """The fewest most-likely cells that together hold `mass` probability."""
+        """The fewest most-likely cells """
         cells, total = [], 0.0
         for c, p in sorted(self.beliefs[i].items(), key=lambda kv: -kv[1]):
             cells.append(c)
@@ -204,9 +171,7 @@ class EnemyTracker:
                 'num_returned': st.num_returned, 'scared_timer': st.scared_timer}
 
 
-##########
-# Agents #
-##########
+
 
 class ReflexCaptureAgent(CaptureAgent):
     """
@@ -295,11 +260,11 @@ class ReflexCaptureAgent(CaptureAgent):
 
 class OffensiveReflexAgent(ReflexCaptureAgent):
     """Food collector. Every turn it:
-      1. reads where the ghosts probably are (shared tracker),
-      2. decides between collecting, going home (sticky until deposit) and,
+      - reads where the ghosts probably are (shared tracker),
+      - decides between collecting, going home (sticky until deposit) and,
          late in a game we are winning, defending,
-      3. picks one target (food, or capsule), committed to,
-      4. takes the first step of the cheapest route that avoids ghosts.
+      - picks one target (food, or capsule), committed to,
+      - takes the first step of the cheapest route that avoids ghosts.
 
     Safety is the escape margin: for a cell, how many moves we are ahead of
     the fastest ghost to our best exit. Exits are the entry cells into our
@@ -673,31 +638,26 @@ class OffensiveReflexAgent(ReflexCaptureAgent):
 
 class DefensiveReflexAgent(ReflexCaptureAgent):
     """
-    Upgraded defender ("Vibes Defense").
+    Upgraded defender 
 
-    Strategy pillars (MECE):
       1. KNOW  - read every opponent's position from the shared tracker (an
                  exact belief grid fed by everything the game leaks: is_pacman,
                  num_carrying, num_returned, eaten food and capsules, sight
                  range and noisy sonar distances).
       2. DECIDE - pick a mode:  HUNT (invaders on our side) or GUARD (none).
       3. ACT   - HUNT: cut off the invader on its own path (to its next food or
-                 to its exit) instead of chasing its tail; block capsules.
+                 to its exit); block capsules.
                  While scared: get eaten on purpose when that ends the scared
                  time sooner, otherwise keep away from the invader.
-                 GUARD: goalkeeper spot - the cell from which the attacker can
+                 GUARD: the cell from which the attacker can
                  reach none of our food much before we can (minimax over food),
-                 ignoring campers (ghosts that park or hover near the border
-                 and never enter) and never standing in a dead-end pocket.
+                 ignoring campers ) and never standing in a dead-end pocket.
       4. SAFETY - never cross into enemy land, never touch an invader while
                  scared (unless on purpose), fall back to the reflex logic on
                  any error. All of OUR distances are measured inside our own
                  half, so the agent never freezes on a border cell.
-      5. SCORE - when nobody is attacking, make short hit-and-run raids on
-                 pellets just over the border that it can provably grab and
-                 bring back before any enemy ghost can interfere. Late in a
-                 game we are not winning, raids go deeper and carry more.
-                 Any invader cancels the raid at once.
+      5. SCORE -  when nobody is attacking, make short hit-and-run raids on
+                 pellets just over the border
     """
 
     CARRY_ESCAPE = 3         # an invader carrying this much is assumed to head home
@@ -718,9 +678,7 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
     RAID_CARRY_LATE = 6
     DEBUG = False
 
-    # ------------------------------------------------------------------ #
-    # Setup                                                               #
-    # ------------------------------------------------------------------ #
+ 
     def register_initial_state(self, game_state):
         super().register_initial_state(game_state)
 
@@ -729,14 +687,14 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         self.mid_x = self.width // 2
         self.legal_cells = walls.as_list(False)
 
-        # Border columns: last column of our half and first column of theirs
+        # Border columns
         self.home_border_x = self.mid_x - 1 if self.red else self.mid_x
         self.enemy_border_x = self.mid_x if self.red else self.mid_x - 1
         self.home_cells = [p for p in self.legal_cells if self._is_home(p)]
         self.home_border = [p for p in self.legal_cells if p[0] == self.home_border_x]
         self.enemy_border = [p for p in self.legal_cells if p[0] == self.enemy_border_x]
 
-        # Movement graph (STOP is allowed, so a cell is its own neighbour)
+        # Movement graph 
         self.neighbors = {}
         for (x, y) in self.legal_cells:
             nbrs = [(x, y)]
@@ -746,10 +704,6 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
                     nbrs.append((nx, ny))
             self.neighbors[(x, y)] = nbrs
 
-        # OUR travel distances, never leaving our half. The normal maze distance
-        # may route through enemy land, which the defender refuses to enter;
-        # using it made the agent freeze on border cells (every legal move looked
-        # worse than STOP). Enemy travel still uses the normal maze distance.
         self.home_set = {p for p in self.legal_cells if self._is_home(p)}
         self.home_dist = {}
         for src in self.home_set:
@@ -765,7 +719,7 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
                 frontier = nxt
             self.home_dist[src] = d
 
-        # Attacker / camper bookkeeping (fixes the face-off at the border)
+        # Attacker / camper bookkeeping -> fixes the face-off at the border
         opps = self.get_opponents(game_state)
         self.pacman_turns = {i: 0 for i in opps}   # time spent on our side
         self.loiter = {i: 0 for i in opps}         # consecutive turns parked at border
@@ -774,8 +728,7 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         self.camper = {i: False for i in opps}     # parks at the border, never enters
         self.last_action = None
 
-        # Map intelligence: dead ends are pockets/corridors with a single way out.
-        # A guard standing in one sees nothing and needs extra steps to react.
+  
         self.dead_ends = self._find_dead_ends()
         border_dist = {c: min(self.get_maze_distance(c, e) for e in self.home_border)
                        for c in self.home_cells}
@@ -788,9 +741,9 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
 
         self.hotspot_cache = (None, None)
 
-    # ------------------------------------------------------------------ #
-    # Main decision                                                       #
-    # ------------------------------------------------------------------ #
+ 
+    # Main decision                                                       
+   
     def choose_action(self, game_state):
         try:
             self.turn += 1
@@ -808,9 +761,9 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
                 traceback.print_exc()
             return super().choose_action(game_state)
 
-    # ------------------------------------------------------------------ #
-    # 1. KNOW: who is an attacker, who only camps?                        #
-    # ------------------------------------------------------------------ #
+  
+    # who is an attacker, who only camps?                       
+    
     def _update_role(self, game_state, i, st):
         """Tell real attackers apart from ghosts that only camp or hover near the border."""
         if st.is_pacman:
@@ -833,9 +786,9 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
             return self._cell(pos), True
         return self.tracker.estimate(i), False
 
-    # ------------------------------------------------------------------ #
-    # 2. DECIDE: where should we stand?                                   #
-    # ------------------------------------------------------------------ #
+
+    # where should we stand?                                   
+   
     def _choose_target(self, game_state):
         my_state = game_state.get_agent_state(self.index)
         my_pos = self._cell(my_state.get_position())
@@ -850,7 +803,7 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
                 invaders.append((i, pos, visible, st.num_carrying))
         threats = [pos for (_, pos, visible, _) in invaders if visible]
 
-        # ---- HUNT mode -------------------------------------------------
+        #  HUNT mode
         if invaders:
             def priority(inv):
                 _, pos, visible, carrying = inv
@@ -859,12 +812,12 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
             _, inv_pos, _, carrying = max(invaders, key=priority)
             d_me = self._hd(my_pos, inv_pos)
 
-            # Scared: being eaten sends us home with the timer reset. Do it on
+            # Scared: being eaten sends us home with the timer reset, do it on
             # purpose when that is quicker than waiting for the timer to run out.
             if scared and self._worth_being_eaten(my_state, my_pos, inv_pos):
                 return inv_pos, threats, False
 
-            # Block a capsule the invader is about to eat (it would scare us)
+            # Block a capsule the invader is about to eat
             if not scared and d_me > 2:
                 for cap in self.get_capsules_you_are_defending(game_state):
                     d_inv_cap = self.get_maze_distance(inv_pos, cap)
@@ -873,10 +826,9 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
 
             return self._intercept(game_state, my_pos, inv_pos, carrying), threats, scared
 
-        # ---- GUARD mode ------------------------------------------------
-        # Mirror only a ghost that behaves like an attacker. Campers (e.g. the
-        # enemy defender parked on its own border) are ignored, otherwise the
-        # two ghosts lock face to face in the middle forever.
+        # GUARD mode 
+        # Mirror only a ghost that behaves like an attacker, others are ignored
+        # avoid two ghosts lock face to face in the middle forever.
         best_ghost, best_key = None, None
         for i in opponents:
             if self.camper[i]:
@@ -930,12 +882,9 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
 
     def _goalkeeper(self, game_state, attackers, my_pos):
         """
-        Minimax guard spot. For every candidate cell c and every pellet/capsule f
-        we protect, margin = d(c, f) - d(attacker, f): how much later than the
-        attacker we would reach f.  We stand where the WORST margin is smallest,
-        i.e. the attacker cannot reach any of our food much before we do,
-        whichever entry it picks.  Candidates exclude dead ends and stay
-        AMBUSH_DEPTH..GUARD_BAND steps inside, so we never block the line
+        Minimax guard spot.
+        We stand where the WORST margin is smallest,
+        we never block the line
         face to face and never sit in a pocket.
         """
         targets = self.get_food_you_are_defending(game_state).as_list() + \
@@ -953,7 +902,7 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         return best
 
     def _find_dead_ends(self):
-        """Cells inside dead-end pockets, found by peeling off 1-exit cells."""
+        """Cells inside dead-end pockets"""
         deg = {c: len(self.neighbors[c]) - 1 for c in self.legal_cells}
         stack = [c for c in self.legal_cells if deg[c] <= 1]
         dead = set()
@@ -984,9 +933,8 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         self.hotspot_cache = (key, spot)
         return spot
 
-    # ------------------------------------------------------------------ #
-    # 3. ACT + 4. SAFETY: pick the move                                   #
-    # ------------------------------------------------------------------ #
+    #  pick the move                                   
+
     def _best_action_towards(self, game_state, target, threats, scared):
         actions = game_state.get_legal_actions(self.index)
         best_score, best_actions = None, []
@@ -1007,14 +955,14 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
                 if scared and d <= 1:
                     score -= 5000                 # it can eat us next turn
                 elif not scared and d == 0:
-                    score += 5000                 # we eat it now (or, when trading, it eats us)
+                    score += 5000                 # we eat it now 
 
             if best_score is None or score > best_score:
                 best_score, best_actions = score, [a]
             elif score == best_score:
                 best_actions.append(a)
 
-        # Stable tie-break: keep going the same way instead of jittering
+        # keep going the same way instead of jittering
         if self.last_action in best_actions:
             choice = self.last_action
         else:
@@ -1023,10 +971,9 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         self.last_action = choice
         return choice
 
-    # ------------------------------------------------------------------ #
-    # 5. SCORE: safe hit-and-run raids                                    #
-    # ------------------------------------------------------------------ #
-    # A perfect defence only gives 0-0 ties; one pellet brought home wins.
+   
+    # 5. SCORE: safe hit-and-run raids                                    
+
     # When nobody is attacking us, the defender slips over the border, eats
     # a pellet that it can provably reach and bring back before any enemy
     # ghost can interfere, and returns. Any invader cancels the raid.
@@ -1047,7 +994,7 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         if not my_state.is_pacman:
             if not self.RAID or invaders or my_state.scared_timer > 0:
                 return None
-            # An attacker lining up at our border needs the goalkeeper
+           
             for i in opponents:
                 if self.camper[i]:
                     continue
@@ -1149,9 +1096,8 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         self.last_action = choice
         return choice
 
-    # ------------------------------------------------------------------ #
-    # Helpers                                                             #
-    # ------------------------------------------------------------------ #
+    # Helpers                                                             
+
     def _is_home(self, cell):
         return cell[0] < self.mid_x if self.red else cell[0] >= self.mid_x
 
@@ -1164,9 +1110,9 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         row = self.home_dist.get(a)
         if row is not None and b in row:
             return row[b]
-        return self.get_maze_distance(a, b) + 50   # off our side or cut off: discourage
+        return self.get_maze_distance(a, b) + 50  
 
-    # Original reflex features kept as the fallback used by choose_action
+   
     def get_features(self, game_state, action):
         features = util.Counter()
         successor = self.get_successor(game_state, action)
@@ -1174,11 +1120,11 @@ class DefensiveReflexAgent(ReflexCaptureAgent):
         my_state = successor.get_agent_state(self.index)
         my_pos = my_state.get_position()
 
-        # Computes whether we're on defense (1) or offense (0)
+        
         features['on_defense'] = 1
         if my_state.is_pacman: features['on_defense'] = 0
 
-        # Computes distance to invaders we can see
+        
         enemies = [successor.get_agent_state(i) for i in self.get_opponents(successor)]
         invaders = [a for a in enemies if a.is_pacman and a.get_position() is not None]
         features['num_invaders'] = len(invaders)
